@@ -47,7 +47,7 @@ W, SPLIT, GAP = 840, 540, 10
 # Rows under about 70 units leave a gap below them on phones, where a line of text is
 # taller than the tile. BOTTOM can be smaller because the panel ends there anyway.
 TOP, ROW, BOTTOM, BAND = 70, 83, 36, 60
-ORANGE, TILE = '#c9430f', '#8a2d09'
+ORANGE, TILE = '#E95420', '#8a2d09'
 THEMES = {
     'light': dict(ink='#1f2328', panel='#f6f8fa', line='#d1d9e0', kube='#eaf1fd', kubeline='#b5cbf5'),
     'dark': dict(ink='#f0f6fc', panel='#151b23', line='#3d444d', kube='#13233f', kubeline='#2a4a82'),
@@ -85,7 +85,7 @@ def save(slug, box, body, theme=None):
     x, y, w, h = box
     name = f'{slug}-{theme}.svg' if theme else f'{slug}.svg'
     (OUT / name).write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x:g} {y:g} {w:g} {h:g}" width="{w:g}" height="{h:g}" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x:.10g} {y:g} {w:.10g} {h:g}" width="{w:.10g}" height="{h:g}" '
         f'preserveAspectRatio="none" font-family="{FONT}">{body}</svg>\n')
     return f'assets/{name}'
 
@@ -94,7 +94,10 @@ def image(slug, box, draw, alt, themed):
     """Saves one tile. The <picture> also stops GitHub from linking it to the image file."""
     # Rounded from the left edge, so rounding never adds up along a row.
     edge = lambda x: math.floor(x / W * 1e5 + 1e-6)
-    width = (edge(box[0] + box[2]) - edge(box[0])) / 1e3
+    left, right = edge(box[0]), edge(box[0] + box[2])
+    width = (right - left) / 1e3
+    # Cut exactly at the rounded edges, so all tiles in a row get the same height.
+    box = (left * W / 1e5, box[1], (right - left) * W / 1e5, box[3])
     source = ''
     if themed:
         src, dark = (save(slug, box, draw(t), t) for t in ('light', 'dark'))
